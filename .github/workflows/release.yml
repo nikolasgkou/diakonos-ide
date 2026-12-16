@@ -1,0 +1,39 @@
+name: Source release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version tag such as v0.1.0-alpha.1
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  draft:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Package the tested source
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || exit 1
+          git archive --prefix="diakonos-$VERSION/" -o "diakonos-$VERSION.tar.gz" "$GITHUB_SHA"
+          sha256sum "diakonos-$VERSION.tar.gz" > SHA256SUMS
+      - name: Prepare release for maintainer review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$VERSION" --target "$GITHUB_SHA" --draft "${flags[@]}" \
+            --title "Diakonos $VERSION" --generate-notes "diakonos-$VERSION.tar.gz" SHA256SUMS

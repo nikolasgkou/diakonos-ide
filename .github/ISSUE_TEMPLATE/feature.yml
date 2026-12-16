@@ -1,0 +1,16 @@
+name: Feature proposal
+description: Propose a workflow improvement and a way to verify it.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should a developer be able to do?
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: How would we know it works?
+    validations:
+      required: true

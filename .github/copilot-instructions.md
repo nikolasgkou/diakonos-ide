@@ -1,0 +1,1 @@
+Follow AGENTS.md and CONTRIBUTING.md. Check Git operations against a changed target branch, a stale commit and an interrupted merge. For tracker writes, check replay and project scope. Look for secrets in logs and accidental host mounts. Include file, consequence, reproduction and a focused regression test in findings. Use synthetic data and the offline checks in README.md.

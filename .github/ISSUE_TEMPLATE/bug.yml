@@ -1,0 +1,16 @@
+name: Bug report
+description: Reproduce a problem using a disposable project.
+labels: [bug]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      description: Include version, OS, steps and expected versus actual behavior. Remove personal data and credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Recovery and impact
+      description: What happened after retry or restart?

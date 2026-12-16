@@ -11,6 +11,8 @@ Diakonos is a Linux IDE built on the IntelliJ Platform. Give two agents separate
 
 In a managed YouTrack issue, one agent writes and the other reviews. Approval belongs to a specific commit and a specific revision of the acceptance criteria. If either changes, the author needs a fresh review.
 
+![YouTrack issue, author, reviewer, merge and verified writeback](docs/diagrams/review.svg)
+
 ## Try it locally
 
 The [offline walkthrough](docs/youtrack.md#try-a-plan-offline) takes a sample issue through planning, application and replay with Python alone. It uses a temporary tracker and requires no accounts.
@@ -33,6 +35,8 @@ The desktop is an experimental source build for Linux x86-64. The [build guide](
 | --- | --- |
 | What survives closing the IDE? | [Architecture and session lifecycle](docs/architecture.md) |
 | What happens when the author pushes another commit? | [YouTrack, review and recovery](docs/youtrack.md) |
+| Which instructions reach each agent? | [Instruction layers](docs/design/instructions.md) |
+| Can agents safely share memory and indexing? | [Serena experiments and decision register](docs/design/serena.md) |
 | What still needs validation? | [Roadmap](docs/roadmap.md) |
 
 ## License
