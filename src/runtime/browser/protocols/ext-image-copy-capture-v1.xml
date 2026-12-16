@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hand-written subset of the ext-image-copy-capture-v1 protocol (wayland-protocols,
+  staging/ext-image-copy-capture). Written without the upstream file, because no
+  protocol XML is installed on the build host. Only the main session and frame objects
+  are included; cursor sessions and dmabuf events are omitted (the helper uses wl_shm
+  only). Names and opcodes follow upstream version 1. Licence: MIT (the upstream
+  wayland-protocols licence). Replace with the upstream file when it is available.
+-->
+<protocol name="ext_image_copy_capture_v1">
+  <interface name="ext_image_copy_capture_manager_v1" version="1">
+    <!-- Opcode 1 (create_pointer_cursor_session) is omitted and must not be sent; the
+         destroy request below is therefore opcode 1 here, not 2 as upstream. The helper
+         sends neither request. -->
+    <request name="create_session">
+      <arg name="session" type="new_id" interface="ext_image_copy_capture_session_v1"/>
+      <arg name="source" type="object" interface="ext_image_capture_source_v1"/>
+      <arg name="options" type="uint" enum="options"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+    <enum name="options" bitfield="true">
+      <entry name="paint_cursors" value="1" summary="paint cursors into the frame"/>
+    </enum>
+  </interface>
+
+  <interface name="ext_image_copy_capture_session_v1" version="1">
+    <event name="buffer_size">
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+    </event>
+    <event name="shm_format">
+      <arg name="format" type="uint" enum="wl_shm.format"/>
+    </event>
+    <event name="dmabuf_device">
+      <arg name="device" type="array"/>
+    </event>
+    <event name="dmabuf_format">
+      <arg name="format" type="uint"/>
+      <arg name="modifiers" type="array"/>
+    </event>
+    <event name="done"/>
+    <event name="stopped"/>
+    <request name="create_frame">
+      <arg name="frame" type="new_id" interface="ext_image_copy_capture_frame_v1"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+  </interface>
+
+  <interface name="ext_image_copy_capture_frame_v1" version="1">
+    <enum name="failure_reason">
+      <entry name="unknown" value="0"/>
+      <entry name="buffer_constraints" value="1"/>
+      <entry name="stopped" value="2"/>
+    </enum>
+    <request name="destroy" type="destructor"/>
+    <request name="attach_buffer">
+      <arg name="buffer" type="object" interface="wl_buffer" allow-null="true"/>
+    </request>
+    <request name="damage_buffer">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+    <request name="capture"/>
+    <event name="transform">
+      <arg name="transform" type="uint" enum="wl_output.transform"/>
+    </event>
+    <event name="damage">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+    <event name="presentation_time">
+      <arg name="tv_sec_hi" type="uint"/>
+      <arg name="tv_sec_lo" type="uint"/>
+      <arg name="tv_nsec" type="uint"/>
+    </event>
+    <event name="ready"/>
+    <event name="failed">
+      <arg name="reason" type="uint" enum="failure_reason"/>
+    </event>
+  </interface>
+</protocol>

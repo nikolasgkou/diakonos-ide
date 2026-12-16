@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hand-written subset of the ext-image-capture-source-v1 protocol (wayland-protocols,
+  staging/ext-image-capture-source). Written without the upstream file, because no
+  protocol XML is installed on the build host. Interface and enum names match upstream
+  version 1. Licence: MIT (the upstream wayland-protocols licence, see
+  https://gitlab.freedesktop.org/wayland/wayland-protocols/-/blob/main/COPYING).
+  Replace with the upstream file when it is available and regenerate.
+-->
+<protocol name="ext_image_capture_source_v1">
+  <interface name="ext_image_capture_source_v1" version="1">
+    <request name="destroy" type="destructor"/>
+  </interface>
+
+  <interface name="ext_output_image_capture_source_manager_v1" version="1">
+    <request name="create_source">
+      <arg name="source" type="new_id" interface="ext_image_capture_source_v1"/>
+      <arg name="output" type="object" interface="wl_output"/>
+    </request>
+    <request name="destroy" type="destructor"/>
+  </interface>
+</protocol>

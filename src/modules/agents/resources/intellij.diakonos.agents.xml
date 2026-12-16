@@ -1,0 +1,39 @@
+<idea-plugin>
+  <dependencies>
+    <module name="intellij.diakonos.supervisor"/>
+    <module name="intellij.terminal.frontend"/>
+    <plugin id="org.jetbrains.plugins.terminal"/>
+  </dependencies>
+  <extensions defaultExtensionNs="org.jetbrains.plugins.terminal">
+    <shellExecOptionsCustomizer implementation="org.diakonos.agents.ManagedTerminal" order="last"/>
+  </extensions>
+  <extensions defaultExtensionNs="com.intellij">
+    <virtualFileSystem key="diakonos-agent" implementationClass="org.diakonos.agents.AgentFileSystem" physical="false"/>
+    <fileEditorProvider implementation="org.diakonos.agents.AgentEditorProvider"/>
+    <fileEditorProvider implementation="org.diakonos.agents.browser.BrowserEditorProvider"/>
+    <notificationGroup id="Diakonos browser" displayType="BALLOON"/>
+    <editorTabTitleProvider implementation="org.diakonos.agents.WorktreeTabTitles"/>
+    <consoleFilterProvider implementation="org.diakonos.agents.AgentPathFilterProvider"/>
+    <toolWindow id="Sessions" anchor="right" factoryClass="org.diakonos.agents.SessionsWindow"/>
+    <statusBarWidgetFactory id="DiakonosSessions" implementation="org.diakonos.agents.SessionsStatusFactory"/>
+    <postStartupActivity implementation="org.diakonos.agents.ReattachAgents"/>
+  </extensions>
+  <actions>
+    <group id="Diakonos.Agents" text="Diakonos agents" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="Diakonos.BrowserPreviewFixture" class="org.diakonos.agents.browser.BrowserEditorProvider$OpenFixture" text="Open Browser Preview Fixture"/>
+      <action id="Diakonos.OpenEmptyBrowser" class="org.diakonos.agents.browser.BrowserEditorProvider$OpenEmpty" text="Open Private Browser"/>
+      <action id="Diakonos.OpenProjectBrowser" class="org.diakonos.agents.browser.BrowserEditorProvider$OpenProjectBrowser" text="Open Project Browser"/>
+      <action id="Diakonos.SignInCodex" class="org.diakonos.agents.SignInCodex" text="Sign in to Codex with a Device Code…"/>
+      <action id="Diakonos.SignInClaude" class="org.diakonos.agents.SignInClaude" text="Sign in to Claude with an Authorization Code…"/>
+      <separator/>
+      <action id="Diakonos.StartClaude" class="org.diakonos.agents.StartClaude" text="Start Claude"/>
+      <action id="Diakonos.StartCodex" class="org.diakonos.agents.StartCodex" text="Start Codex"/>
+      <action id="Diakonos.IntegrateClaude" class="org.diakonos.agents.IntegrateClaudeNow" text="Integrate Claude now"/>
+      <action id="Diakonos.IntegrateCodex" class="org.diakonos.agents.IntegrateCodexNow" text="Integrate Codex now"/>
+      <separator/>
+      <action id="Diakonos.StopClaude" class="org.diakonos.agents.StopClaude" text="Stop Claude"/>
+      <action id="Diakonos.StopCodex" class="org.diakonos.agents.StopCodex" text="Stop Codex"/>
+    </group>
+  </actions>
+</idea-plugin>

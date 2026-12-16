@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Publish through the selected installed channel's readiness validator."""
+import argparse
+import os
+from pathlib import Path
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--channel', choices=['stable', 'dev'], default=os.environ.get('DIAKONOS_CHANNEL', 'stable'))
+parser.add_argument('summary')
+args = parser.parse_args()
+tool = Path.home() / '.local/lib/diakonos' / args.channel / 'bin/diakonos-ready.py'
+if not tool.is_file():
+    parser.error('No readiness support in this channel; use --channel dev while testing')
+os.execv('/usr/bin/python3', ['python3', str(tool), '--channel', args.channel, args.summary])

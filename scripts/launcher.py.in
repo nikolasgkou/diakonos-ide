@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Launch one Diakonos channel; installed by scripts/build.sh."""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+from pathlib import Path
+import sys
+import tempfile
+import runpy
+
+channel = "@CHANNEL@"
+home = Path.home()
+root = home / ".local/lib/diakonos"
+# Python file descriptors are close-on-exec. Retention cannot race the handoff
+# from resolving a channel to executing its immutable native launcher.
+lock = (root / ".channels.lock").open("a")
+fcntl.flock(lock, fcntl.LOCK_SH)
+try:
+    build = (root / channel).resolve(strict=True)
+except FileNotFoundError:
+    raise SystemExit(f"Diakonos {channel} is not installed; use build.sh install/promote first")
+if build.parent != (root / "builds").resolve():
+    raise SystemExit("Channel points outside the Diakonos build store")
+info = json.loads((build / "product-info.json").read_text())
+selector = info["dataDirectoryName"] + ("-dev" if channel == "dev" else "")
+config = home / ".config/Diakonos" / selector
+log = home / ".cache/Diakonos" / selector / "log"
+config.mkdir(parents=True, exist_ok=True)
+log.mkdir(parents=True, exist_ok=True)
+options = config / "diakonos64.vmoptions"
+try:
+    with options.open("x") as out:
+        out.write(f"# User VM options for Diakonos {channel}\n")
+        out.write(f"-XX:ErrorFile={log}/java_error_%p.log\n")
+        out.write(f"-XX:HeapDumpPath={log}/heap_%p.hprof\n")
+except FileExistsError:
+    pass
+def private_directory(path):
+    path.mkdir(mode=0o700, exist_ok=True)
+    info = path.lstat()
+    if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise SystemExit(f"Expected a private managed directory: {path}")
+
+
+def launch_file(path, content):
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as out:
+        out.write(content)
+    os.replace(out.name, path)
+    return str(path)
+
+
+env = dict(os.environ, DIAKONOS_PROPERTIES=str(root / f"{channel}.properties"),
+           DIAKONOS_VM_OPTIONS=str(options), DIAKONOS_JDK=str(build / "jbr"))
+args = sys.argv[1:]
+if channel == "dev" and not args:
+    fixture = home / ".local/lib/diakonos-dev/projects/default"
+    fixture.mkdir(parents=True, exist_ok=True)
+    args = [str(fixture)]
+# A running IDE inherits one project environment. Use a dedicated instance
+# per managed project so the desktop launcher cannot forward to another one.
+if len(args) == 1 and Path(args[0]).is_dir():
+    cwd = Path(args[0]).resolve()
+    scope = None
+    provider = None
+    scope_helper = build / "bin/diakonos-scope.py"
+    if scope_helper.is_file():
+        project, scope, provider = runpy.run_path(str(scope_helper))["worktree_identity"](cwd)
+    else:
+        project = cwd.parent.parent if cwd.name in ("claude", "codex") and cwd.parent.name == ".worktrees" else cwd
+    key = hashlib.sha256(os.fsencode(project)).hexdigest()[:16]
+    air_key = key if scope is None else hashlib.sha256(os.fsencode(project) + b"\0" + scope.encode()).hexdigest()[:16]
+    enrollment = home / ".local/state/diakonos/environments" / (key + ".json")
+    adapters = root / channel / "bin/air"
+    if enrollment.is_file() and adapters.is_dir():
+        try:
+            record = json.loads(enrollment.read_text())
+        except (OSError, ValueError) as exc:
+            raise SystemExit(f"Cannot read managed project registration: {exc}") from None
+        if record.get("project") != str(project):
+            raise SystemExit("Managed project registration does not match this directory")
+        if record.get("guest_home"):
+            guest = runpy.run_path(str(build / "bin/diakonos-env.py"))["guest_storage"](key)
+            profile = config.with_name(selector + "-managed") / air_key
+            private_directory(profile.parent)
+            private_directory(profile)
+            for provider, variable, history in (("claude", "CLAUDE_CONFIG_DIR", "projects"),
+                                                ("codex", "CODEX_HOME", "sessions")):
+                view = profile / ("." + provider)
+                private_directory(view)
+                target = guest / ("." + provider) / history
+                link = view / history
+                try:
+                    link.symlink_to(target)
+                except FileExistsError:
+                    if not link.is_symlink() or link.readlink() != target:
+                        raise SystemExit(f"Unexpected Air history path: {link}")
+                env[variable] = str(view)
+            shared = Path(env["DIAKONOS_PROPERTIES"]).read_text().splitlines()
+            scoped = ("idea.config.path=", "idea.system.path=", "idea.log.path=")
+            properties = "\n".join(line.replace("${user.home}", str(home)) for line in shared if not line.startswith(scoped))
+            cache = log.parent.with_name(selector + "-managed") / air_key
+            private_directory(cache.parent)
+            private_directory(cache)
+            properties += (f"\nidea.config.path={profile}/ide\nidea.system.path={cache}\n"
+                           f"idea.log.path={cache}/log\nair.codex.appServer.survive.restart=true\n"
+                           "air.codex.appServer.transport.uds=true\n")
+            env["DIAKONOS_PROPERTIES"] = launch_file(profile / "launch.properties", properties)
+            # Air's Claude history watcher resolves .claude against Java user.home.
+            # Preserve the OS account home for product controllers and the native guest.
+            env["DIAKONOS_VM_OPTIONS"] = launch_file(profile / "launch.vmoptions",
+                options.read_text() + f"\n-Duser.home={profile}\n")
+            env["CLAUDE_CODE_EXECUTABLE"] = str(adapters / "claude")
+            for agent in ("claude", "codex"):
+                original = shutil.which(agent, path=env.get("PATH", "/usr/bin:/bin"))
+                if original and Path(original).resolve() != (adapters / agent).resolve():
+                    env["DIAKONOS_AIR_PREVIOUS_" + agent.upper()] = original
+            env.update(DIAKONOS_CHANNEL=channel, DIAKONOS_AIR_PROJECT=str(project), DIAKONOS_AIR_SCOPE=scope or "",
+                       PATH=str(adapters) + os.pathsep + env.get("PATH", "/usr/bin:/bin"))
+native = str(build / "bin/diakonos")
+try:
+    os.execve(native, [native, *args], env)
+finally:
+    lock.close()  # Also release the lock if exec fails.

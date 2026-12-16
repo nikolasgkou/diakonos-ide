@@ -1,0 +1,9 @@
+<component xmlns="http://jetbrains.org/intellij/schema/application-info">
+  <version major="2026" minor="2.0.1"/>
+  <company name="Diakonos" shortName="Diakonos" url="https://github.com/nikolasgkou/diakonos-ide" copyrightStart="2026"/>
+  <build number="DK-__BUILD__" date="__BUILD_DATE__" majorReleaseDate="20261108"/>
+  <logo url="/diakonos_logo.png"/>
+  <icon svg="/diakonos.svg" svg-small="/diakonos_16.svg"/>
+  <names product="Diakonos" fullname="Diakonos" script="diakonos"/>
+  <plugins url="https://plugins.diakonos.invalid" list-url="https://plugins.diakonos.invalid/list" download-url="https://plugins.diakonos.invalid/download"/>
+</component>

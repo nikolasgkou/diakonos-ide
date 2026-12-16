@@ -1,0 +1,74 @@
+load("@jps_dynamic_deps_community//:targets.bzl", "ALL_LIBRARY_COMMUNITY_TARGETS", "ALL_PRODUCTION_COMMUNITY_TARGETS", "BAZEL_TARGETS_JSON_COMMUNITY")
+load("@rules_java//java:defs.bzl", "java_binary")
+load("@rules_jvm//:jvm.bzl", "jvm_library")
+load("//build:intellij_dev.bzl", "INTELLIJ_ADD_OPENS")
+
+# Unpacked linux-x64 Diakonos distribution. Same shape as //build:i_build_target, but production modules and
+# libraries only: no test modules are compiled.
+java_binary(
+    name = "diakonos_build_target",
+    add_opens = INTELLIJ_ADD_OPENS,
+    data = ALL_PRODUCTION_COMMUNITY_TARGETS + ALL_LIBRARY_COMMUNITY_TARGETS + [BAZEL_TARGETS_JSON_COMMUNITY],
+    jvm_flags = [
+        "-Dintellij.build.bazel.targets.json.file=$(rlocationpath %s)" % BAZEL_TARGETS_JSON_COMMUNITY,
+    ],
+    main_class = "org.diakonos.build.DiakonosBuildTarget",
+    runtime_deps = [":build"],
+)
+
+### auto-generated section `build intellij.diakonos.build` start
+
+jvm_library(
+    name = "build",
+    srcs = glob(
+        [
+            "src/**/*.kt",
+            "src/**/*.java",
+            "src/**/*.form",
+        ],
+        allow_empty = True,
+    ),
+    module_name = "intellij.diakonos.build",
+    visibility = ["//visibility:public"],
+    deps = [
+        # do not sort,
+        "@lib//:kotlin-stdlib",
+        "//build",
+        "//platform/build-scripts",
+        "//platform/build-scripts/downloader",
+        "//build/deps:dependencies",
+        "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable",
+        "//libraries/kotlinx/coroutines/core",
+    ],
+)
+
+jvm_library(
+    name = "build_test_lib",
+    testonly = True,
+    srcs = glob(
+        [],
+        allow_empty = True,
+    ),
+    module_name = "intellij.diakonos.build",
+    visibility = ["//visibility:public"],
+    runtime_deps = [
+        # do not sort,
+        ":build",
+        "//build:build_test_lib",
+        "//platform/build-scripts:build-scripts_test_lib",
+        "//platform/build-scripts/downloader:downloader_test_lib",
+        "//build/deps:dependencies_test_lib",
+        "//libraries/kotlinx/collections-immutable:libraries-kotlinx-collections-immutable_test_lib",
+        "//libraries/kotlinx/coroutines/core:core_test_lib",
+    ],
+)
+### auto-generated section `build intellij.diakonos.build` end
+
+### auto-generated section `iml intellij.diakonos.build` start
+exports_files(
+    [
+        "intellij.diakonos.build.iml",
+    ],
+    visibility = ["//visibility:public"],
+)
+### auto-generated section `iml intellij.diakonos.build` end

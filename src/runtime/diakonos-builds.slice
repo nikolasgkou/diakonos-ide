@@ -1,0 +1,6 @@
+[Unit]
+Description=Diakonos shared guest build budget
+
+[Slice]
+MemoryMax=12G
+MemorySwapMax=0

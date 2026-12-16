@@ -1,0 +1,39 @@
+<idea-plugin>
+  <dependencies>
+    <module name="intellij.platform.core"/>
+    <module name="intellij.platform.projectModel.impl"/>
+    <module name="intellij.platform.vcs"/>
+    <module name="intellij.vcs.git.backend"/>
+    <module name="intellij.vcs.git.shared"/>
+    <module name="intellij.platform.analysis"/>
+    <module name="intellij.platform.ide.core"/>
+    <module name="intellij.platform.vcs.dvcs.impl"/>
+    <module name="intellij.platform.vcs.impl"/>
+    <plugin id="Git4Idea"/>
+  </dependencies>
+  <extensions defaultExtensionNs="com.intellij">
+    <applicationService serviceInterface="git4idea.config.GitExecutableManager"
+                        serviceImplementation="org.diakonos.environment.EnvironmentGitExecutableManager"
+                        overrides="true"/>
+    <workspaceModel.fileIndexContributor implementation="org.diakonos.supervisor.AgentWorktreeExclusion"/>
+    <workspaceModel.fileIndexContributor implementation="org.diakonos.supervisor.AgentProjectRootExclusion"/>
+    <postStartupActivity implementation="org.diakonos.supervisor.RefreshAgentWorktrees"/>
+    <postStartupActivity implementation="org.diakonos.supervisor.IntegrateAgents"/>
+    <postStartupActivity implementation="org.diakonos.environment.OpenEnvironment"/>
+    <notificationGroup id="Diakonos environment" displayType="BALLOON"/>
+  </extensions>
+  <actions>
+    <group id="Diakonos.Environment" text="Diakonos environment" popup="true">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+      <action id="Diakonos.ImportEnvironment" class="org.diakonos.environment.ImportEnvironment" text="Import Personal Project into Diakonos…"/>
+      <action id="Diakonos.CreateEnvironment" class="org.diakonos.environment.CreateEnvironment" text="Create Environment"/>
+      <action id="Diakonos.EnvironmentDetails" class="org.diakonos.environment.EnvironmentDetails" text="Environment Details…"/>
+      <action id="Diakonos.StartEnvironment" class="org.diakonos.environment.StartEnvironment" text="Start Environment"/>
+      <action id="Diakonos.UpdateEnvironmentBase" class="org.diakonos.environment.UpdateEnvironmentBase" text="Update Environment Base"/>
+      <action id="Diakonos.RollbackEnvironmentBase" class="org.diakonos.environment.RollbackEnvironmentBase" text="Restore Previous Environment Base"/>
+      <action id="Diakonos.StopProject" class="org.diakonos.environment.StopProject" text="Stop Project"/>
+      <action id="Diakonos.SnapshotEnvironment" class="org.diakonos.environment.SnapshotEnvironment" text="Take Local Snapshot"/>
+      <action id="Diakonos.RestoreEnvironment" class="org.diakonos.environment.RestoreEnvironment" text="Restore Local Snapshot…"/>
+    </group>
+  </actions>
+</idea-plugin>

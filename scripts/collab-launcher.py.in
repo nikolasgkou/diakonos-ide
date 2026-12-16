@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Coordinate the agents in a managed project from its main checkout."""
+import argparse
+import os
+from pathlib import Path
+import sys
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--channel', choices=['stable', 'dev'], default=os.environ.get('DIAKONOS_CHANNEL', 'stable'))
+parser.add_argument('--project', type=Path, default=Path.cwd())
+parser.add_argument('args', nargs=argparse.REMAINDER)
+args = parser.parse_args()
+tools = Path.home()/'.local/lib/diakonos'/args.channel/'bin'
+client = tools/'diakonos-collab.py'
+if not client.is_file():
+    parser.error('This channel has no collaboration support')
+project = str(args.project.resolve(strict=True))
+os.execv(sys.executable, [sys.executable, '-I', str(tools/'diakonos-env.py'), 'exec', project,
+                         '--cwd', project, '--', '/usr/bin/python3', '-I', '-c', client.read_text(), *args.args])

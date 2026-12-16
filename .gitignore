@@ -1,0 +1,11 @@
+/upstream/
+__pycache__/
+*.py[cod]
+.idea/
+.codex/
+.env
+.env.*
+*.pem
+*.key
+*.log
+.venv/

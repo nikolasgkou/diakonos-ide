@@ -1,0 +1,278 @@
+diff --git a/java/compiler/impl/src/com/intellij/compiler/cache/CompilerCacheConfigurator.java b/java/compiler/impl/src/com/intellij/compiler/cache/CompilerCacheConfigurator.java
+index 8ad3486..350264c 100644
+--- a/java/compiler/impl/src/com/intellij/compiler/cache/CompilerCacheConfigurator.java
++++ b/java/compiler/impl/src/com/intellij/compiler/cache/CompilerCacheConfigurator.java
+@@ -24,6 +24,7 @@ public final class CompilerCacheConfigurator {
+ 
+   public static @Nullable CmdlineRemoteProto.Message.ControllerMessage.CacheDownloadSettings getCacheDownloadSettings(@NotNull Project project) {
+     if (!Registry.is("compiler.process.use.portable.caches")) return null;
++    if (true) return null; // Diakonos: shared caches would run git on the host
+     String serverUrl = getServerUrl(project);
+     if (serverUrl == null || !CompilerCacheStartupActivity.isLineEndingsConfiguredCorrectly()) {
+       LOG.warn("Can't evaluate cache settings server URL: " + serverUrl + "; line ending is correct: "
+diff --git a/java/compiler/impl/src/com/intellij/compiler/server/BuildManager.java b/java/compiler/impl/src/com/intellij/compiler/server/BuildManager.java
+index ca29e68..b4333a5 100644
+--- a/java/compiler/impl/src/com/intellij/compiler/server/BuildManager.java
++++ b/java/compiler/impl/src/com/intellij/compiler/server/BuildManager.java
+@@ -1353,6 +1353,7 @@ public final class BuildManager implements Disposable {
+                                               @NotNull UUID sessionId,
+                                               boolean requestProjectPreload,
+                                               @Nullable ProgressIndicator progressIndicator) throws ExecutionException, IOException {
++    if (true) throw new ExecutionException("Diakonos: project code does not run on the host");
+     String compilerPath = null;
+     String vmExecutablePath;
+     JavaSdkVersion sdkVersion = null;
+diff --git a/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAJDWPRemoteConnection.java b/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAJDWPRemoteConnection.java
+index 4b30d11..6332c44 100644
+--- a/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAJDWPRemoteConnection.java
++++ b/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAJDWPRemoteConnection.java
+@@ -106,6 +106,7 @@ public class SAJDWPRemoteConnection extends PidRemoteConnection {
+     }
+ 
+     private void startServer(GeneralCommandLine commandLine, boolean sudo) throws Exception {
++      if (true) throw new IOException("Diakonos: project code does not run on the host");
+       if (sudo) {
+         commandLine = ExecUtil.sudoCommand(commandLine, JavaDebuggerBundle.message("debugger.attach.password.for.sudo"));
+       }
+diff --git a/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAPidRemoteConnection.java b/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAPidRemoteConnection.java
+index 1249c78..7089a67 100644
+--- a/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAPidRemoteConnection.java
++++ b/java/debugger/impl/src/com/intellij/debugger/impl/attach/SAPidRemoteConnection.java
+@@ -57,12 +57,7 @@ public class SAPidRemoteConnection extends PidRemoteConnection {
+   private static class JBSAJDIClassLoader extends URLClassLoader {
+     JBSAJDIClassLoader(ClassLoader parent, Path classPath) {
+       super(new URL[0], parent);
+-      try {
+-        addURL(classPath.toUri().toURL());
+-      }
+-      catch (MalformedURLException mue) {
+-        throw new RuntimeException(mue);
+-      }
++      throw new UnsupportedOperationException("Diakonos: project code does not run on the host");
+     }
+ 
+     @Override
+diff --git a/java/execution/impl/src/com/intellij/execution/TestClassCollector.java b/java/execution/impl/src/com/intellij/execution/TestClassCollector.java
+index 3905aac..df42ad2 100644
+--- a/java/execution/impl/src/com/intellij/execution/TestClassCollector.java
++++ b/java/execution/impl/src/com/intellij/execution/TestClassCollector.java
+@@ -115,7 +115,8 @@ public final class TestClassCollector {
+     for (VirtualFile file : pathsList.getVirtualFiles()) {
+       files.add(file.toNioPath());
+     }
+-    return UrlClassLoader.build().files(files).get();
++    // Diakonos: project classes are never loaded into the IDE.
++    return UrlClassLoader.build().get();
+   }
+ 
+   public static VirtualFile @Nullable [] getRootPath(Module module, final boolean chooseSingleModule) {
+diff --git a/java/execution/impl/src/com/intellij/execution/vmOptions/CommandOptionsExtractor.kt b/java/execution/impl/src/com/intellij/execution/vmOptions/CommandOptionsExtractor.kt
+index e632cc2..37eb430 100644
+--- a/java/execution/impl/src/com/intellij/execution/vmOptions/CommandOptionsExtractor.kt
++++ b/java/execution/impl/src/com/intellij/execution/vmOptions/CommandOptionsExtractor.kt
+@@ -144,21 +144,7 @@ internal abstract class CommandOptionsExtractor {
+   }
+ 
+   protected fun getProcessOutput(javaHome: String): ProcessOutput? {
+-    val vmPath = getCommandExecutablePath(javaHome)
+-    val generalCommandLine = GeneralCommandLine(vmPath)
+-    generalCommandLine.addParameters(commandOptions)
+-    val handler = try {
+-      OSProcessHandler(generalCommandLine)
+-    }
+-    catch (_: ProcessNotCreatedException) {
+-      return null
+-    }
+-    val runner = CapturingProcessRunner(handler)
+-    val output = runner.runProcess(1000)
+-    if (output.isTimeout) {
+-      return null
+-    }
+-    return output
++    return null // Diakonos: project code does not run on the host
+   }
+ }
+ 
+diff --git a/java/java-impl/src/com/intellij/javadoc/JavadocGeneratorRunProfile.java b/java/java-impl/src/com/intellij/javadoc/JavadocGeneratorRunProfile.java
+index d5c3aa4..5cdde9d 100644
+--- a/java/java-impl/src/com/intellij/javadoc/JavadocGeneratorRunProfile.java
++++ b/java/java-impl/src/com/intellij/javadoc/JavadocGeneratorRunProfile.java
+@@ -141,6 +141,7 @@ public final class JavadocGeneratorRunProfile implements ModuleRunProfile {
+     }
+ 
+     private GeneralCommandLine createCommandLine() throws ExecutionException {
++      if (true) throw new ExecutionException("Diakonos: project code does not run on the host");
+       GeneralCommandLine cmdLine = new GeneralCommandLine();
+       Sdk jdk = getSdk(myProject);
+       setExecutable(jdk, cmdLine);
+diff --git a/platform/lang-core/src/com/intellij/openapi/projectRoots/JdkUtil.java b/platform/lang-core/src/com/intellij/openapi/projectRoots/JdkUtil.java
+index 7dab107..321ed16 100644
+--- a/platform/lang-core/src/com/intellij/openapi/projectRoots/JdkUtil.java
++++ b/platform/lang-core/src/com/intellij/openapi/projectRoots/JdkUtil.java
+@@ -112,6 +112,7 @@ public final class JdkUtil {
+     @NotNull SimpleJavaParameters javaParameters,
+     @NotNull TargetEnvironmentRequest request
+   ) throws CantRunException {
++    if (true) throw new CantRunException("Diakonos: project code does not run on the host");
+     var setup = new JdkCommandLineSetup(request);
+     setup.setupJavaExePath(javaParameters);
+     setup.setupCommandLine(javaParameters);
+diff --git a/plugins/ui-designer/src/com/intellij/uiDesigner/LoaderFactory.java b/plugins/ui-designer/src/com/intellij/uiDesigner/LoaderFactory.java
+index 75ec299..28e1422 100644
+--- a/plugins/ui-designer/src/com/intellij/uiDesigner/LoaderFactory.java
++++ b/plugins/ui-designer/src/com/intellij/uiDesigner/LoaderFactory.java
+@@ -82,9 +82,7 @@ public final class LoaderFactory implements Disposable {
+ 
+   private static ClassLoader createClassLoader(String runClasspath, String moduleName) {
+     var files = new ArrayList<Path>();
+-    for (var tokenizer = new StringTokenizer(runClasspath, File.pathSeparator); tokenizer.hasMoreTokens(); ) {
+-      files.add(Path.of(tokenizer.nextToken()));
+-    }
++    // Diakonos: project classes are never loaded into the IDE.
+     files.add(PathManager.getJarForClass(Spacer.class));
+     return new DesignTimeClassLoader(files, LoaderFactory.class.getClassLoader(), moduleName);
+   }
+diff --git a/java/compiler/instrumentation-util/src/com/intellij/compiler/instrumentation/InstrumentationClassFinder.java b/java/compiler/instrumentation-util/src/com/intellij/compiler/instrumentation/InstrumentationClassFinder.java
+index 8061fd4..087b24d 100644
+--- a/java/compiler/instrumentation-util/src/com/intellij/compiler/instrumentation/InstrumentationClassFinder.java
++++ b/java/compiler/instrumentation-util/src/com/intellij/compiler/instrumentation/InstrumentationClassFinder.java
+@@ -62,6 +62,7 @@ public class InstrumentationClassFinder {
+ 
+   // compatibility with legacy code requiring ClassLoader
+   public ClassLoader getLoader() {
++    if (true) throw new UnsupportedOperationException("Diakonos: project code does not run on the host");
+     ClassLoader loader = myLoader;
+     if (loader != null) {
+       return loader;
+diff --git a/java/compiler/instrumentation-util-8/src/com/intellij/compiler/instrumentation/JrtLoader.java b/java/compiler/instrumentation-util-8/src/com/intellij/compiler/instrumentation/JrtLoader.java
+index 347e409..d426f5c 100644
+--- a/java/compiler/instrumentation-util-8/src/com/intellij/compiler/instrumentation/JrtLoader.java
++++ b/java/compiler/instrumentation-util-8/src/com/intellij/compiler/instrumentation/JrtLoader.java
+@@ -79,6 +79,7 @@ public final class JrtLoader extends InstrumentationClassFinder.ClassFinderClass
+     if (cached != null) {
+       return cached;
+     }
++    if (true) throw new IOException("Diakonos: project code does not run on the host");
+     final FileSystem fs = FileSystems.newFileSystem(ROOT_URI, Collections.singletonMap("java.home", getBaseURL().getPath()));
+     final List<Path> roots = new ArrayList<>();
+     final Path modulesDir = fs.getPath("modules");
+diff --git a/java/execution/impl/src/com/intellij/execution/impl/ThreadDumpProvider.java b/java/execution/impl/src/com/intellij/execution/impl/ThreadDumpProvider.java
+index 39aa6b1..7831df7 100644
+--- a/java/execution/impl/src/com/intellij/execution/impl/ThreadDumpProvider.java
++++ b/java/execution/impl/src/com/intellij/execution/impl/ThreadDumpProvider.java
+@@ -37,6 +37,8 @@ public abstract class ThreadDumpProvider {
+ class JstackThreadDumpProvider extends ThreadDumpProvider {
+   @Override
+   protected String dumpThreads(String pid) {
++    LOG.info("Diakonos: project code does not run on the host: jstack " + pid);
++    if (true) return null;
+     ProcessHandle handle = ProcessHandle.of(Long.parseLong(pid)).orElse(null);
+     if (handle != null) {
+       String commandLine = handle.info().command().orElse(null);
+diff --git a/jps/jps-builders/src/org/jetbrains/jps/javac/ExternalJavacManager.java b/jps/jps-builders/src/org/jetbrains/jps/javac/ExternalJavacManager.java
+index 1c5b039..948b0ed 100644
+--- a/jps/jps-builders/src/org/jetbrains/jps/javac/ExternalJavacManager.java
++++ b/jps/jps-builders/src/org/jetbrains/jps/javac/ExternalJavacManager.java
+@@ -325,6 +325,7 @@ public class ExternalJavacManager extends ProcessAdapter {
+                                                                  Iterable<String> vmOptions,
+                                                                  JavaCompilingTool compilingTool,
+                                                                  final boolean keepProcessAlive) throws Exception {
++    if (true) throw new java.io.IOException("Diakonos: project code does not run on the host");
+     final UUID processId = UUID.randomUUID();
+     final List<String> cmdLine = new ArrayList<>();
+ 
+diff --git a/jps/model-impl/src/org/jetbrains/jps/model/java/impl/JdkVersionDetectorImpl.java b/jps/model-impl/src/org/jetbrains/jps/model/java/impl/JdkVersionDetectorImpl.java
+index f187730..e04a36a 100644
+--- a/jps/model-impl/src/org/jetbrains/jps/model/java/impl/JdkVersionDetectorImpl.java
++++ b/jps/model-impl/src/org/jetbrains/jps/model/java/impl/JdkVersionDetectorImpl.java
+@@ -46,8 +46,9 @@ public class JdkVersionDetectorImpl extends JdkVersionDetector {
+     version = detectFromJar(homePath);
+     if (version != null) return version;
+ 
+-    // last resort
+-    return detectFromOutput(homePath, runner);
++    // Upstream would now run homePath/bin/java, which a project can choose.
++    LOG.info("Diakonos: project code does not run on the host: " + homePath);
++    return null;
+   }
+ 
+   private static @Nullable JdkVersionInfo detectFromRelease(String homePath) {
+diff --git a/java/debugger/impl/resources/META-INF/java-debugger.xml b/java/debugger/impl/resources/META-INF/java-debugger.xml
+index de15a65..fad87af 100644
+--- a/java/debugger/impl/resources/META-INF/java-debugger.xml
++++ b/java/debugger/impl/resources/META-INF/java-debugger.xml
+@@ -111,9 +111,6 @@
+     <projectConfigurable parentId="project.propDebugger" instance="com.intellij.debugger.settings.CaptureConfigurable"
+                          key="async.stacktraces.configurable.display.name" bundle="messages.JavaDebuggerBundle"/>
+ 
+-    <xdebugger.attachDebuggerProvider implementation="com.intellij.debugger.impl.attach.JavaAttachDebuggerProvider"/>
+-    <xdebugger.attachDebuggerProvider implementation="com.intellij.debugger.impl.attach.JavaSAAttachDebuggerProvider"/>
+-    <xdebugger.dialog.item.presentation.provider implementation="com.intellij.debugger.impl.attach.JavaAttachDebuggerProvider$JavaAttachDialogItemPresentationProvider"/>
+ 
+     <consoleFilterProvider implementation="com.intellij.debugger.impl.attach.JavaDebuggerConsoleFilterProvider"/>
+     <jvm.exceptionFilter implementation="com.intellij.debugger.impl.attach.JavaDebuggerAddExceptionBreakpointFilter"/>
+diff --git a/java/java-impl/src/com/intellij/openapi/vfs/impl/jrt/JrtHandler.java b/java/java-impl/src/com/intellij/openapi/vfs/impl/jrt/JrtHandler.java
+index 788cefa..3bd7a2f 100644
+--- a/java/java-impl/src/com/intellij/openapi/vfs/impl/jrt/JrtHandler.java
++++ b/java/java-impl/src/com/intellij/openapi/vfs/impl/jrt/JrtHandler.java
+@@ -51,10 +51,25 @@ public class JrtHandler extends ArchiveHandler {
+     }
+   }
+ 
++  // Mounting loads the JDK's own lib/jrt-fs.jar into the IDE. The home and that jar must really be inside a directory
++  // where the host installs JDKs, and no link may stand in for that directory.
++  // This trusts that only the host writes there: a guest mount over one of these directories, which Diakonos never
++  // makes, would not be noticed.
++  private static String trustedHome(String path) throws IOException {
++    var real = Path.of(path).toRealPath();
++    var jar = real.resolve("lib/jrt-fs.jar").toRealPath();
++    var user = Path.of(System.getProperty("user.home")).toRealPath();
++    var ide = Path.of(com.intellij.openapi.application.PathManager.getHomePath()).toRealPath();
++    for (var root : new Path[]{Path.of("/usr/lib/jvm"), user.resolve(".jdks"), user.resolve(".local/jdks"), ide.resolve("jbr")}) {
++      if (Files.isDirectory(root) && root.toRealPath().equals(root) && real.startsWith(root) && jar.startsWith(real)) return real.toString();
++    }
++    throw new IOException("Diakonos: project code does not run on the host: " + real);
++  }
++
+   protected synchronized FileSystem getFileSystem() throws IOException {
+     var fs = dereference(myFileSystem);
+     if (fs == null) {
+-      var path = getPath().toString();
++      var path = trustedHome(getPath().toString());
+       try {
+         fs = FileSystems.newFileSystem(ROOT_URI, Collections.singletonMap("java.home", path));
+         myFileSystem = new SoftReference<>(fs);
+diff --git a/java/plugin/plugin-content.yaml b/java/plugin/plugin-content.yaml
+index 61ed3e4..7d8ae0f 100644
+--- a/java/plugin/plugin-content.yaml
++++ b/java/plugin/plugin-content.yaml
+@@ -225,15 +225,6 @@
+ - name: lib/modules/intellij.java.structureView.jar
+   contentModules:
+   - name: intellij.java.structureView
+-- name: lib/modules/intellij.java.terminal.backend.jar
+-  contentModules:
+-  - name: intellij.java.terminal.backend
+-- name: lib/modules/intellij.java.terminal.frontend.jar
+-  contentModules:
+-  - name: intellij.java.terminal.frontend
+-- name: lib/modules/intellij.java.terminal.shared.jar
+-  contentModules:
+-  - name: intellij.java.terminal.shared
+ - name: lib/modules/intellij.java.typeMigration.jar
+   contentModules:
+   - name: intellij.java.typeMigration
+diff --git a/java/plugin/resources/META-INF/plugin.xml b/java/plugin/resources/META-INF/plugin.xml
+index e62dc89..deeeb68 100644
+--- a/java/plugin/resources/META-INF/plugin.xml
++++ b/java/plugin/resources/META-INF/plugin.xml
+@@ -84,9 +84,6 @@
+     <module name="intellij.java.performancePlugin" loading="optional"/>
+     <module name="intellij.java.unscramble"/>
+     <module name="intellij.java.vcs"/>
+-    <module name="intellij.java.terminal.shared" loading="optional"/>
+-    <module name="intellij.java.terminal.backend" loading="optional"/>
+-    <module name="intellij.java.terminal.frontend" loading="optional"/>
+     <module name="intellij.jvm.analysis.impl"/>
+     <module name="intellij.java.debugger.impl.frontend"/>
+     <module name="intellij.java.debugger.impl.backend"/>
